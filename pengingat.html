@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pengingat - BayarIn</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <h2>BayarIn.</h2>
+          <p>Financial Management</p>
+        </div>
+
+        <p class="menu-title">MENU UTAMA</p>
+
+        <nav>
+          <a href="index.html">Dashboard</a>
+          <a href="kategori.html">Kategori</a>
+          <a href="tagihan.html">Tagihan</a>
+          <a href="periode.html">Periode Tagihan</a>
+          <a href="pembayaran.html">Pembayaran</a>
+          <a href="pengingat.html" class="active">Pengingat</a>
+          <a href="laporan.html">Laporan Keuangan</a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <p>BayarIn v1.0</p>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <h1>Pengingat Jatuh Tempo</h1>
+            <p>Pantau tagihan yang harus segera dibayar.</p>
+          </div>
+        </header>
+
+        <section class="summary-grid">
+          <div class="summary-card">
+            <p>Segera Jatuh Tempo</p>
+            <h3 id="segeraTempo">0</h3>
+          </div>
+
+          <div class="summary-card">
+            <p>Tagihan Terlambat</p>
+            <h3 id="tagihanTerlambat">0</h3>
+          </div>
+
+          <div class="summary-card">
+            <p>Sudah Lunas</p>
+            <h3 id="tagihanLunas">0</h3>
+          </div>
+
+          <div class="summary-card">
+            <p>Belum Dibayar</p>
+            <h3 id="tagihanBelum">0</h3>
+          </div>
+        </section>
+
+        <section class="content-card">
+          <h2>Daftar Pengingat</h2>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Nama Tagihan</th>
+                  <th>Periode</th>
+                  <th>Nominal</th>
+                  <th>Jatuh Tempo</th>
+                  <th>Sisa Waktu</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+
+              <tbody id="daftarPengingat">
+                <tr>
+                  <td colspan="7">Belum ada data pengingat.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="footer">© 2026 BayarIn. Sistem Pengelolaan Tagihan.</footer>
+      </main>
+    </div>
+    <script src="auth.js"></script>
+    <script src="pengingat.js"></script>
+  </body>
+</html>

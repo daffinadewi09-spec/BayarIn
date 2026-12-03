@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kategori - BayarIn</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h2>BayarIn.</h2>
+                <p>Financial Management</p>
+            </div>
+
+            <p class="menu-title">MENU UTAMA</p>
+
+            <nav>
+                <a href="index.html">Dashboard</a>
+                <a href="kategori.html" class="active">Kategori</a>
+                <a href="tagihan.html">Tagihan</a>
+                <a href="periode.html">Periode Tagihan</a>
+                <a href="pembayaran.html">Pembayaran</a>
+                <a href="pengingat.html">Pengingat</a>
+                <a href="laporan.html">Laporan Keuangan</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>BayarIn v1.0</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1>Kategori</h1>
+                    <p>Kelola kategori tagihanmu.</p>
+                </div>
+            </header>
+
+            <section class="content-card">
+                <h2>Tambah Kategori</h2>
+
+                <form id="formKategori">
+                    <input
+                        type="text"
+                        id="namaKategori"
+                        placeholder="Masukkan nama kategori"
+                        required
+                    >
+
+                    <button type="submit">Tambah Kategori</button>
+                </form>
+            </section>
+
+            <section class="content-card" style="margin-top: 25px;">
+                <h2>Daftar Kategori</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Nama Kategori</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daftarKategori">
+                            <tr>
+                                <td colspan="3">Belum ada kategori.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="footer">
+                © 2026 BayarIn. Sistem Pengelolaan Tagihan.
+            </footer>
+        </main>
+    </div>
+    <script src="auth.js"></script>
+    <script src="kategori.js"></script>
+</body>
+</body>
+</html>
