@@ -1,47 +1,17 @@
+
 // =====================================
-// BAYARIN - CRUD KATEGORI
+// BAYARIN - CRUD KATEGORI SUPABASE
 // =====================================
 
-function ambilKategori() {
-  return JSON.parse(localStorage.getItem("kategori")) || [];
-}
+const db = window.bayarInSupabase;
 
-function simpanKategori(data) {
-  localStorage.setItem("kategori", JSON.stringify(data));
-}
+const formKategori = document.getElementById("formKategori");
+const inputKategori = document.getElementById("namaKategori");
+const tabelKategori = document.getElementById("daftarKategori");
 
-function tampilkanKategori() {
-  const kategori = ambilKategori();
-  const tabel = document.getElementById("daftarKategori");
-
-  if (kategori.length === 0) {
-    tabel.innerHTML = `
-            <tr>
-                <td colspan="3">Belum ada kategori.</td>
-            </tr>
-        `;
-    return;
-  }
-
-  tabel.innerHTML = kategori
-    .map(
-      (item, index) => `
-        <tr>
-            <td>${index + 1}</td>
-            <td>${escapeHTML(item.nama)}</td>
-            <td>
-                <button onclick="editKategori('${item.id}')">
-                    Edit
-                </button>
-                <button onclick="hapusKategori('${item.id}')">
-                    Hapus
-                </button>
-            </td>
-        </tr>
-    `,
-    )
-    .join("");
-}
+// =====================================
+// ESCAPE HTML
+// =====================================
 
 function escapeHTML(teks) {
   return String(teks).replace(
@@ -57,47 +27,173 @@ function escapeHTML(teks) {
   );
 }
 
+// =====================================
+// TAMPILKAN KATEGORI
+// =====================================
+
+async function tampilkanKategori() {
+  tabelKategori.innerHTML = `
+    <tr>
+      <td colspan="3">Memuat kategori...</td>
+    </tr>
+  `;
+
+  try {
+    const { data, error } = await db
+      .from("categories")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      tabelKategori.innerHTML = `
+        <tr>
+          <td colspan="3">Belum ada kategori.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    tabelKategori.innerHTML = data
+      .map(
+        (item, index) => `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHTML(item.name)}</td>
+            <td>
+              <button type="button" data-action="edit"
+                data-id="${item.id}">
+                Edit
+              </button>
+              <button type="button" data-action="delete"
+                data-id="${item.id}">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `,
+      )
+      .join("");
+  } catch (error) {
+    console.error("Gagal mengambil kategori:", error);
+
+    tabelKategori.innerHTML = `
+      <tr>
+        <td colspan="3">Gagal memuat kategori.</td>
+      </tr>
+    `;
+
+    alert("Gagal mengambil data kategori: " + error.message);
+  }
+}
+
+// =====================================
 // TAMBAH KATEGORI
-document.getElementById("formKategori").addEventListener("submit", function (event) {
+// =====================================
+
+formKategori.addEventListener("submit", async function (event) {
   event.preventDefault();
 
-  const input = document.getElementById("namaKategori");
-  const nama = input.value.trim();
+  const nama = inputKategori.value.trim();
 
   if (!nama) {
     alert("Nama kategori wajib diisi!");
     return;
   }
 
-  const kategori = ambilKategori();
+  const tombol = formKategori.querySelector('button[type="submit"]');
+  tombol.disabled = true;
+  tombol.textContent = "Menyimpan...";
 
-  const sudahAda = kategori.some((item) => item.nama.toLowerCase() === nama.toLowerCase());
+  try {
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
 
-  if (sudahAda) {
-    alert("Kategori sudah tersedia!");
-    return;
+    if (userError) throw userError;
+
+    const user = userData.user;
+
+    if (!user) {
+      alert("Silakan login terlebih dahulu!");
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Cek kategori duplikat milik pengguna
+    const { data: kategoriLama, error: cekError } = await db
+      .from("categories")
+      .select("id, name")
+      .ilike("name", nama);
+
+    if (cekError) throw cekError;
+
+    if (kategoriLama.length > 0) {
+      alert("Kategori sudah tersedia!");
+      return;
+    }
+
+    const { error } = await db
+      .from("categories")
+      .insert([
+        {
+          user_id: user.id,
+          name: nama,
+        },
+      ]);
+
+    if (error) throw error;
+
+    inputKategori.value = "";
+    await tampilkanKategori();
+
+    alert("Kategori berhasil ditambahkan!");
+  } catch (error) {
+    console.error("Gagal menambahkan kategori:", error);
+    alert("Gagal menambahkan kategori: " + error.message);
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = "Tambah Kategori";
   }
-
-  kategori.push({
-    id: Date.now().toString(),
-    nama: nama,
-  });
-
-  simpanKategori(kategori);
-  tampilkanKategori();
-
-  input.value = "";
-  alert("Kategori berhasil ditambahkan!");
 });
 
+// =====================================
+// EDIT DAN HAPUS KATEGORI
+// =====================================
+
+tabelKategori.addEventListener("click", async function (event) {
+  const tombol = event.target.closest("button[data-action]");
+
+  if (!tombol) return;
+
+  const id = tombol.dataset.id;
+  const aksi = tombol.dataset.action;
+
+  if (aksi === "edit") {
+    await editKategori(id);
+  }
+
+  if (aksi === "delete") {
+    await hapusKategori(id);
+  }
+});
+
+// =====================================
 // EDIT KATEGORI
-function editKategori(id) {
-  const kategori = ambilKategori();
-  const item = kategori.find((data) => data.id === id);
+// =====================================
 
-  if (!item) return;
+async function editKategori(id) {
+  const namaLama = tabelKategori
+    .querySelector(`button[data-id="${id}"]`)
+    ?.closest("tr")
+    ?.children[1]?.textContent;
 
-  const namaBaru = prompt("Masukkan nama kategori baru:", item.nama);
+  if (!namaLama) return;
+
+  const namaBaru = prompt(
+    "Masukkan nama kategori baru:",
+    namaLama,
+  );
 
   if (namaBaru === null) return;
 
@@ -108,35 +204,64 @@ function editKategori(id) {
     return;
   }
 
-  const duplikat = kategori.some((data) => data.id !== id && data.nama.toLowerCase() === nama.toLowerCase());
+  try {
+    const { data: duplikat, error: cekError } = await db
+      .from("categories")
+      .select("id")
+      .ilike("name", nama)
+      .neq("id", id);
 
-  if (duplikat) {
-    alert("Nama kategori sudah digunakan!");
-    return;
+    if (cekError) throw cekError;
+
+    if (duplikat.length > 0) {
+      alert("Nama kategori sudah digunakan!");
+      return;
+    }
+
+    const { error } = await db
+      .from("categories")
+      .update({ name: nama })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    await tampilkanKategori();
+    alert("Kategori berhasil diperbarui!");
+  } catch (error) {
+    console.error("Gagal mengedit kategori:", error);
+    alert("Gagal mengedit kategori: " + error.message);
   }
-
-  item.nama = nama;
-
-  simpanKategori(kategori);
-  tampilkanKategori();
-
-  alert("Kategori berhasil diperbarui!");
 }
 
+// =====================================
 // HAPUS KATEGORI
-function hapusKategori(id) {
-  const konfirmasi = confirm("Yakin ingin menghapus kategori ini?");
+// =====================================
+
+async function hapusKategori(id) {
+  const konfirmasi = confirm(
+    "Yakin ingin menghapus kategori ini?",
+  );
 
   if (!konfirmasi) return;
 
-  const kategori = ambilKategori();
-  const dataBaru = kategori.filter((item) => item.id !== id);
+  try {
+    const { error } = await db
+      .from("categories")
+      .delete()
+      .eq("id", id);
 
-  simpanKategori(dataBaru);
-  tampilkanKategori();
+    if (error) throw error;
 
-  alert("Kategori berhasil dihapus!");
+    await tampilkanKategori();
+    alert("Kategori berhasil dihapus!");
+  } catch (error) {
+    console.error("Gagal menghapus kategori:", error);
+    alert("Gagal menghapus kategori: " + error.message);
+  }
 }
 
+// =====================================
 // JALANKAN HALAMAN
-document.addEventListener("DOMContentLoaded", tampilkanKategori);
+// =====================================
+
+tampilkanKategori();
