@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="id">
   <head>
@@ -7,51 +8,6 @@
     <title>Dashboard - BayarIn</title>
 
     <link rel="stylesheet" href="style.css" />
-
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-    
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-
-  OneSignalDeferred.push(async function (OneSignal) {
-    await OneSignal.init({
-      appId: "4cc809ad-cd42-498f-99c9-db563cc8a7d3",
-      serviceWorkerPath: "/BayarIn/OneSignalSDKWorker.js",
-      serviceWorkerParam: {
-        scope: "/BayarIn/",
-      },
-    });
-
-    // Tunggu Supabase dan auth siap
-    const db = window.bayarInSupabase;
-    if (!db) return;
-
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
-
-    // Ambil subscription ID OneSignal
-    const subscriptionId = OneSignal.User.PushSubscription.id;
-    if (!subscriptionId) return;
-
-    // Simpan ke Supabase
-    const { error } = await db
-      .from("push_subscriptions")
-      .upsert(
-        {
-          user_id: user.id,
-          onesignal_subscription_id: subscriptionId,
-        },
-        { onConflict: "onesignal_subscription_id" }
-      );
-
-    if (error) {
-      console.error("Gagal menyimpan subscription:", error);
-    } else {
-      console.log("Subscription berhasil disimpan.");
-    }
-  });
-</script>
-
   </head>
 
   <body>
@@ -116,18 +72,28 @@
 
         <section class="content-card">
           <h2>Informasi BayarIn</h2>
-          <p>Pantau tagihan, catat pembayaran, dan lihat ringkasan keuanganmu melalui satu aplikasi.</p>
+          <p>
+            Pantau tagihan, catat pembayaran, dan lihat ringkasan
+            keuanganmu melalui satu aplikasi.
+          </p>
         </section>
 
-        <footer class="footer">© 2026 BayarIn. Sistem Pengelolaan Tagihan.</footer>
+        <footer class="footer">
+          © 2026 BayarIn. Sistem Pengelolaan Tagihan.
+        </footer>
       </main>
     </div>
 
-   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="./supabase.js"></script>
-<script src="./auth.js"></script>
+    <!-- SUPABASE -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="./supabase.js"></script>
+    <script src="./auth.js"></script>
 
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script src="./onesignal.js" defer></script>
+    <!-- ONESIGNAL -->
+    <script
+      src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+      defer
+    ></script>
+    <script src="./onesignal.js" defer></script>
   </body>
 </html>
