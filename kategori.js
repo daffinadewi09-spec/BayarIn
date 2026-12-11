@@ -1,19 +1,45 @@
 
-// =====================================
-// BAYARIN - CRUD KATEGORI SUPABASE
-// =====================================
+ // =====================================
+ // BAYARIN - CRUD KATEGORI SUPABASE
+ // =====================================
 
-const db = window.bayarInSupabase;
+const supabaseClient = window.bayarInSupabase;
 
 const formKategori = document.getElementById("formKategori");
 const inputKategori = document.getElementById("namaKategori");
 const tabelKategori = document.getElementById("daftarKategori");
 
 // =====================================
+// CEK KONEKSI
+// =====================================
+
+if (!supabaseClient) {
+  alert("Koneksi Supabase belum tersedia. Periksa supabase.js!");
+  throw new Error("Supabase client tidak ditemukan.");
+}
+
+// =====================================
+// CEK PENGGUNA LOGIN
+// =====================================
+
+async function ambilUserKategori() {
+  const { data, error } = await supabaseClient.auth.getUser();
+
+  if (error) throw error;
+
+  if (!data.user) {
+    window.location.href = "login.html";
+    return null;
+  }
+
+  return data.user;
+}
+
+// =====================================
 // ESCAPE HTML
 // =====================================
 
-function escapeHTML(teks) {
+function escapeKategoriHTML(teks) {
   return String(teks).replace(
     /[&<>"']/g,
     (karakter) =>
@@ -23,7 +49,7 @@ function escapeHTML(teks) {
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#039;",
-      })[karakter],
+      })[karakter]
   );
 }
 
@@ -39,9 +65,14 @@ async function tampilkanKategori() {
   `;
 
   try {
-    const { data, error } = await db
+    const user = await ambilUserKategori();
+
+    if (!user) return;
+
+    const { data, error } = await supabaseClient
       .from("categories")
-      .select("*")
+      .select("id, name, created_at")
+      .eq("user_id", user.id)
       .order("created_at", { ascending: true });
 
     if (error) throw error;
@@ -55,26 +86,28 @@ async function tampilkanKategori() {
       return;
     }
 
-    tabelKategori.innerHTML = data
-      .map(
-        (item, index) => `
-          <tr>
-            <td>${index + 1}</td>
-            <td>${escapeHTML(item.name)}</td>
-            <td>
-              <button type="button" data-action="edit"
-                data-id="${item.id}">
-                Edit
-              </button>
-              <button type="button" data-action="delete"
-                data-id="${item.id}">
-                Hapus
-              </button>
-            </td>
-          </tr>
-        `,
-      )
-      .join("");
+    tabelKategori.innerHTML = data.map((item, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeKategoriHTML(item.name)}</td>
+        <td>
+          <button
+            type="button"
+            data-action="edit"
+            data-id="${item.id}">
+            Edit
+          </button>
+
+          <button
+            type="button"
+            data-action="delete"
+            data-id="${item.id}">
+            Hapus
+          </button>
+        </td>
+      </tr>
+    `).join("");
+
   } catch (error) {
     console.error("Gagal mengambil kategori:", error);
 
@@ -84,7 +117,7 @@ async function tampilkanKategori() {
       </tr>
     `;
 
-    alert("Gagal mengambil data kategori: " + error.message);
+    alert("Gagal mengambil kategori: " + error.message);
   }
 }
 
@@ -92,7 +125,7 @@ async function tampilkanKategori() {
 // TAMBAH KATEGORI
 // =====================================
 
-formKategori.addEventListener("submit", async function (event) {
+formKategori.addEventListener("submit", async function(event) {
   event.preventDefault();
 
   const nama = inputKategori.value.trim();
@@ -102,55 +135,57 @@ formKategori.addEventListener("submit", async function (event) {
     return;
   }
 
-  const tombol = formKategori.querySelector('button[type="submit"]');
+  const tombol = formKategori.querySelector(
+    'button[type="submit"]'
+  );
+
   tombol.disabled = true;
   tombol.textContent = "Menyimpan...";
 
   try {
-    const { data: userData, error: userError } =
-      await db.auth.getUser();
+    const user = await ambilUserKategori();
 
-    if (userError) throw userError;
+    if (!user) return;
 
-    const user = userData.user;
-
-    if (!user) {
-      alert("Silakan login terlebih dahulu!");
-      window.location.href = "login.html";
-      return;
-    }
-
-    // Cek kategori duplikat milik pengguna
-    const { data: kategoriLama, error: cekError } = await db
-      .from("categories")
-      .select("id, name")
-      .ilike("name", nama);
+    // Ambil kategori milik pengguna
+    const { data: kategoriLama, error: cekError } =
+      await supabaseClient
+        .from("categories")
+        .select("id, name")
+        .eq("user_id", user.id);
 
     if (cekError) throw cekError;
 
-    if (kategoriLama.length > 0) {
+    // Cek nama duplikat
+    const sudahAda = kategoriLama.some(
+      item => item.name.toLowerCase() === nama.toLowerCase()
+    );
+
+    if (sudahAda) {
       alert("Kategori sudah tersedia!");
       return;
     }
 
-    const { error } = await db
+    // Simpan ke Supabase
+    const { error } = await supabaseClient
       .from("categories")
-      .insert([
-        {
-          user_id: user.id,
-          name: nama,
-        },
-      ]);
+      .insert({
+        user_id: user.id,
+        name: nama
+      });
 
     if (error) throw error;
 
     inputKategori.value = "";
+
     await tampilkanKategori();
 
     alert("Kategori berhasil ditambahkan!");
+
   } catch (error) {
     console.error("Gagal menambahkan kategori:", error);
     alert("Gagal menambahkan kategori: " + error.message);
+
   } finally {
     tombol.disabled = false;
     tombol.textContent = "Tambah Kategori";
@@ -158,10 +193,10 @@ formKategori.addEventListener("submit", async function (event) {
 });
 
 // =====================================
-// EDIT DAN HAPUS KATEGORI
+// TOMBOL EDIT DAN HAPUS
 // =====================================
 
-tabelKategori.addEventListener("click", async function (event) {
+tabelKategori.addEventListener("click", async function(event) {
   const tombol = event.target.closest("button[data-action]");
 
   if (!tombol) return;
@@ -183,16 +218,17 @@ tabelKategori.addEventListener("click", async function (event) {
 // =====================================
 
 async function editKategori(id) {
-  const namaLama = tabelKategori
+  const baris = tabelKategori
     .querySelector(`button[data-id="${id}"]`)
-    ?.closest("tr")
-    ?.children[1]?.textContent;
+    ?.closest("tr");
+
+  const namaLama = baris?.children[1]?.textContent;
 
   if (!namaLama) return;
 
   const namaBaru = prompt(
     "Masukkan nama kategori baru:",
-    namaLama,
+    namaLama
   );
 
   if (namaBaru === null) return;
@@ -205,28 +241,40 @@ async function editKategori(id) {
   }
 
   try {
-    const { data: duplikat, error: cekError } = await db
-      .from("categories")
-      .select("id")
-      .ilike("name", nama)
-      .neq("id", id);
+    const user = await ambilUserKategori();
+
+    if (!user) return;
+
+    const { data: kategoriLama, error: cekError } =
+      await supabaseClient
+        .from("categories")
+        .select("id, name")
+        .eq("user_id", user.id)
+        .neq("id", id);
 
     if (cekError) throw cekError;
 
-    if (duplikat.length > 0) {
+    const duplikat = kategoriLama.some(
+      item => item.name.toLowerCase() === nama.toLowerCase()
+    );
+
+    if (duplikat) {
       alert("Nama kategori sudah digunakan!");
       return;
     }
 
-    const { error } = await db
+    const { error } = await supabaseClient
       .from("categories")
       .update({ name: nama })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
 
     if (error) throw error;
 
     await tampilkanKategori();
+
     alert("Kategori berhasil diperbarui!");
+
   } catch (error) {
     console.error("Gagal mengedit kategori:", error);
     alert("Gagal mengedit kategori: " + error.message);
@@ -239,21 +287,28 @@ async function editKategori(id) {
 
 async function hapusKategori(id) {
   const konfirmasi = confirm(
-    "Yakin ingin menghapus kategori ini?",
+    "Yakin ingin menghapus kategori ini?"
   );
 
   if (!konfirmasi) return;
 
   try {
-    const { error } = await db
+    const user = await ambilUserKategori();
+
+    if (!user) return;
+
+    const { error } = await supabaseClient
       .from("categories")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
 
     if (error) throw error;
 
     await tampilkanKategori();
+
     alert("Kategori berhasil dihapus!");
+
   } catch (error) {
     console.error("Gagal menghapus kategori:", error);
     alert("Gagal menghapus kategori: " + error.message);
