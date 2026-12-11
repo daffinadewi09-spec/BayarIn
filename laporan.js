@@ -296,16 +296,16 @@
     prosesLaporan();
   });
 
-  // =====================================
-  // RESET FILTER
-  // =====================================
+ // =====================================
+// RESET FILTER
+// =====================================
 
-  tombolReset.addEventListener("click", function () {
-    filterBulan.value = "";
-    filterTahun.value = "";
+tombolReset.onclick = function () {
+  filterBulan.value = "";
+  filterTahun.value = "";
 
-    prosesLaporan();
-  });
+  prosesLaporan();
+};
 
   // =====================================
   // EKSPOR CSV
