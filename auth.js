@@ -1,5 +1,12 @@
+
 // =====================================
-// BAYARIN - AUTHENTICATION
+// BAYARIN - SUPABASE AUTHENTICATION
+// =====================================
+
+const db = window.bayarInSupabase;
+
+// =====================================
+// DATA PENGGUNA
 // =====================================
 
 function ambilData(nama) {
@@ -23,6 +30,20 @@ function ambilPenggunaLogin() {
   }
 }
 
+function simpanPenggunaLogin(user) {
+  const pengguna = {
+    id: user.id,
+    nama:
+      user.user_metadata?.nama ||
+      user.user_metadata?.full_name ||
+      user.email,
+    email: user.email,
+  };
+
+  localStorage.setItem("penggunaLogin", JSON.stringify(pengguna));
+  return pengguna;
+}
+
 function escapeHTML(teks) {
   return String(teks).replace(
     /[&<>"']/g,
@@ -44,11 +65,16 @@ function escapeHTML(teks) {
 const formRegister = document.getElementById("formRegister");
 
 if (formRegister) {
-  formRegister.addEventListener("submit", function (event) {
+  formRegister.addEventListener("submit", async function (event) {
     event.preventDefault();
 
+    const tombol = formRegister.querySelector('button[type="submit"]');
+
     const nama = document.getElementById("namaRegister").value.trim();
-    const email = document.getElementById("emailRegister").value.trim().toLowerCase();
+    const email = document
+      .getElementById("emailRegister")
+      .value.trim()
+      .toLowerCase();
     const password = document.getElementById("passwordRegister").value;
     const konfirmasi = document.getElementById("konfirmasiPassword").value;
 
@@ -62,24 +88,39 @@ if (formRegister) {
       return;
     }
 
-    const akun = ambilData("akun");
+    tombol.disabled = true;
+    tombol.textContent = "Memproses...";
 
-    if (akun.some((item) => item.email.toLowerCase() === email)) {
-      alert("Email sudah terdaftar!");
-      return;
+    try {
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            nama: nama,
+            full_name: nama,
+          },
+        },
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        simpanPenggunaLogin(data.user);
+        alert("Registrasi berhasil!");
+        window.location.href = "index.html";
+      } else {
+        alert(
+          "Registrasi berhasil! Silakan cek email untuk verifikasi akun sebelum login.",
+        );
+        window.location.href = "login.html";
+      }
+    } catch (error) {
+      alert("Registrasi gagal: " + error.message);
+    } finally {
+      tombol.disabled = false;
+      tombol.textContent = "Daftar Sekarang";
     }
-
-    akun.push({
-      id: Date.now().toString(),
-      nama,
-      email,
-      password,
-    });
-
-    simpanData("akun", akun);
-
-    alert("Registrasi berhasil! Silakan login.");
-    window.location.href = "login.html";
   });
 }
 
@@ -90,31 +131,38 @@ if (formRegister) {
 const formLogin = document.getElementById("formLogin");
 
 if (formLogin) {
-  formLogin.addEventListener("submit", function (event) {
+  formLogin.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const email = document.getElementById("emailLogin").value.trim().toLowerCase();
+    const tombol = formLogin.querySelector('button[type="submit"]');
+
+    const email = document
+      .getElementById("emailLogin")
+      .value.trim()
+      .toLowerCase();
     const password = document.getElementById("passwordLogin").value;
 
-    const akun = ambilData("akun");
+    tombol.disabled = true;
+    tombol.textContent = "Memproses...";
 
-    const pengguna = akun.find((item) => item.email.toLowerCase() === email && item.password === password);
+    try {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (!pengguna) {
-      alert("Email atau password salah!");
-      return;
+      if (error) throw error;
+
+      simpanPenggunaLogin(data.user);
+
+      alert("Login berhasil!");
+      window.location.href = "index.html";
+    } catch (error) {
+      alert("Login gagal: " + error.message);
+    } finally {
+      tombol.disabled = false;
+      tombol.textContent = "Masuk ke BayarIn";
     }
-
-    localStorage.setItem(
-      "penggunaLogin",
-      JSON.stringify({
-        id: pengguna.id,
-        nama: pengguna.nama,
-        email: pengguna.email,
-      }),
-    );
-
-    window.location.href = "index.html";
   });
 }
 
@@ -122,8 +170,15 @@ if (formLogin) {
 // LOGOUT
 // =====================================
 
-function logout() {
+async function logout() {
   if (!confirm("Apakah kamu yakin ingin keluar?")) return;
+
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    alert("Gagal logout: " + error.message);
+    return;
+  }
 
   localStorage.removeItem("penggunaLogin");
   window.location.href = "login.html";
@@ -133,37 +188,58 @@ function logout() {
 // CEK LOGIN DAN SIDEBAR
 // =====================================
 
-document.addEventListener("DOMContentLoaded", function () {
-  const halaman = window.location.pathname.split("/").pop() || "index.html";
+document.addEventListener("DOMContentLoaded", async function () {
+  const halaman =
+    window.location.pathname.split("/").pop() || "index.html";
+
   const halamanPublik = ["login.html", "register.html"];
-  const pengguna = ambilPenggunaLogin();
 
-  if (!pengguna && !halamanPublik.includes(halaman)) {
-    window.location.replace("login.html");
-    return;
-  }
+  try {
+    const { data, error } = await db.auth.getSession();
 
-  if (pengguna && halamanPublik.includes(halaman)) {
-    window.location.replace("index.html");
-    return;
-  }
+    if (error) throw error;
 
-  if (!pengguna) return;
+    const session = data.session;
+    const pengguna = session
+      ? simpanPenggunaLogin(session.user)
+      : null;
 
-  const footer = document.querySelector(".sidebar-footer");
+    if (!pengguna) {
+      localStorage.removeItem("penggunaLogin");
 
-  if (footer) {
-    footer.innerHTML = `
-            <div class="user-info">
-                <p>Login sebagai</p>
-                <strong>${escapeHTML(pengguna.nama)}</strong>
-            </div>
-            <button type="button" id="tombolLogout" class="btn-logout">
-                Keluar
-            </button>
-            <p>BayarIn v1.0</p>
-        `;
+      if (!halamanPublik.includes(halaman)) {
+        window.location.replace("login.html");
+        return;
+      }
+    }
 
-    document.getElementById("tombolLogout").addEventListener("click", logout);
+    if (pengguna && halamanPublik.includes(halaman)) {
+      window.location.replace("index.html");
+      return;
+    }
+
+    if (!pengguna) return;
+
+    const footer = document.querySelector(".sidebar-footer");
+
+    if (footer) {
+      footer.innerHTML = `
+        <div class="user-info">
+          <p>Login sebagai</p>
+          <strong>${escapeHTML(pengguna.nama)}</strong>
+        </div>
+        <button type="button" id="tombolLogout" class="btn-logout">
+          Keluar
+        </button>
+        <p>BayarIn v1.0</p>
+      `;
+
+      document
+        .getElementById("tombolLogout")
+        .addEventListener("click", logout);
+    }
+  } catch (error) {
+    console.error("Pemeriksaan login gagal:", error);
+    alert("Tidak dapat menghubungi Supabase. Periksa koneksi internet.");
   }
 });
