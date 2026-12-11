@@ -1,229 +1,470 @@
+// =====================================
+// BAYARIN - CRUD TAGIHAN SUPABASE
+// =====================================
+
+const db = window.bayarInSupabase;
+
+const formTagihan = document.getElementById("formTagihan");
+const inputNama = document.getElementById("namaTagihan");
+const selectKategori = document.getElementById("kategoriTagihan");
+const inputNominal = document.getElementById("nominalTagihan");
+const inputJatuhTempo = document.getElementById("jatuhTempo");
+const selectJenis = document.getElementById("jenisTagihan");
+const tabelTagihan = document.getElementById("daftarTagihan");
+const tombolSimpan = document.getElementById("tombolSimpan");
+const tombolBatal = document.getElementById("tombolBatal");
+
+let daftarDataTagihan = [];
+let daftarDataKategori = [];
 
 // =====================================
-// BAYARIN - CRUD TAGIHAN
+// FORMAT DATA
 // =====================================
 
-function ambilData(nama) {
-    return JSON.parse(localStorage.getItem(nama)) || [];
-}
-
-function simpanData(nama, data) {
-    localStorage.setItem(nama, JSON.stringify(data));
+function escapeHTML(teks) {
+  return String(teks ?? "").replace(/[&<>"']/g, karakter => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[karakter]);
 }
 
 function formatRupiah(angka) {
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0
-    }).format(angka);
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(angka);
 }
 
-function escapeHTML(teks) {
-    return String(teks).replace(/[&<>"']/g, karakter => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-    })[karakter]);
+function formatTanggal(tanggal) {
+  if (!tanggal) return "-";
+
+  const [tahun, bulan, hari] = tanggal.split("-");
+  return `${hari}/${bulan}/${tahun}`;
 }
 
+function jenisLabel(jenis) {
+  const label = {
+    once: "Sekali",
+    monthly: "Bulanan",
+    yearly: "Tahunan"
+  };
+
+  return label[jenis] || jenis;
+}
+
+// =====================================
+// CEK LOGIN
+// =====================================
+
+async function ambilUserLogin() {
+  if (!db) {
+    throw new Error("Supabase belum terhubung. Periksa supabase.js.");
+  }
+
+  const { data, error } = await db.auth.getUser();
+
+  if (error) throw error;
+
+  if (!data.user) {
+    alert("Sesi login tidak ditemukan. Silakan login kembali.");
+    window.location.href = "login.html";
+    return null;
+  }
+
+  return data.user;
+}
+
+// =====================================
 // TAMPILKAN PILIHAN KATEGORI
-function tampilkanPilihanKategori() {
-    const kategori = ambilData('kategori');
-    const select = document.getElementById('kategoriTagihan');
+// =====================================
 
-    select.innerHTML = '<option value="">Pilih kategori</option>';
+async function tampilkanPilihanKategori() {
+  selectKategori.innerHTML = `
+    <option value="">Memuat kategori...</option>
+  `;
 
-    kategori.forEach(item => {
-        select.innerHTML += `
-            <option value="${escapeHTML(item.id)}">
-                ${escapeHTML(item.nama)}
-            </option>
-        `;
-    });
+  try {
+    const { data, error } = await db
+      .from("categories")
+      .select("id, name")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    daftarDataKategori = data || [];
+
+    selectKategori.innerHTML = `
+      <option value="">Pilih kategori</option>
+      ${daftarDataKategori.map(item => `
+        <option value="${item.id}">
+          ${escapeHTML(item.name)}
+        </option>
+      `).join("")}
+    `;
+
+    if (daftarDataKategori.length === 0) {
+      selectKategori.innerHTML = `
+        <option value="">Belum ada kategori</option>
+      `;
+    }
+  } catch (error) {
+    console.error("Gagal mengambil kategori:", error);
+
+    selectKategori.innerHTML = `
+      <option value="">Gagal memuat kategori</option>
+    `;
+
+    alert("Gagal mengambil kategori: " + error.message);
+  }
 }
 
+// =====================================
 // TAMPILKAN DAFTAR TAGIHAN
-function tampilkanTagihan() {
-    const tagihan = ambilData('tagihan');
-    const kategori = ambilData('kategori');
-    const tabel = document.getElementById('daftarTagihan');
+// =====================================
 
-    if (tagihan.length === 0) {
-        tabel.innerHTML = `
-            <tr>
-                <td colspan="8">Belum ada tagihan.</td>
-            </tr>
-        `;
-        return;
+async function tampilkanTagihan() {
+  tabelTagihan.innerHTML = `
+    <tr>
+      <td colspan="8">Memuat data tagihan...</td>
+    </tr>
+  `;
+
+  try {
+    await ambilUserLogin();
+
+    const { data, error } = await db
+      .from("bills")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    daftarDataTagihan = data || [];
+
+    if (daftarDataTagihan.length === 0) {
+      tabelTagihan.innerHTML = `
+        <tr>
+          <td colspan="8">Belum ada tagihan.</td>
+        </tr>
+      `;
+      return;
     }
 
-    tabel.innerHTML = tagihan.map((item, index) => {
-        const namaKategori = kategori.find(
-            data => data.id === item.kategoriId
-        )?.nama || 'Kategori tidak ditemukan';
+    tabelTagihan.innerHTML = daftarDataTagihan.map((item, index) => {
+      const kategori = daftarDataKategori.find(
+        kategori => kategori.id === item.category_id
+      );
 
-        return `
-            <tr>
-                <td>${index + 1}</td>
-                <td>${escapeHTML(item.nama)}</td>
-                <td>${escapeHTML(namaKategori)}</td>
-                <td>${formatRupiah(item.nominal)}</td>
-                <td>${escapeHTML(item.jatuhTempo)}</td>
-                <td>${escapeHTML(item.jenis)}</td>
-                <td>
-                    <span>${item.status === 'nonaktif' ? 'Nonaktif' : 'Aktif'}</span>
-                </td>
-                <td>
-                    <button type="button" onclick="editTagihan('${item.id}')">
-                        Edit
-                    </button>
-                    <button type="button" onclick="hapusTagihan('${item.id}')">
-                        Hapus
-                    </button>
-                    <button type="button" onclick="ubahStatusTagihan('${item.id}')">
-                        ${item.status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan'}
-                    </button>
-                </td>
-            </tr>
-        `;
-    }).join('');
+      const statusAktif = item.is_active !== false;
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${escapeHTML(item.name)}</td>
+          <td>${escapeHTML(kategori?.name || "Kategori tidak ditemukan")}</td>
+          <td>${formatRupiah(item.amount)}</td>
+          <td>${formatTanggal(item.start_date)}</td>
+          <td>${jenisLabel(item.frequency)}</td>
+          <td>
+            <span>${statusAktif ? "Aktif" : "Nonaktif"}</span>
+          </td>
+          <td>
+            <button
+              type="button"
+              data-action="edit"
+              data-id="${item.id}">
+              Edit
+            </button>
+
+            <button
+              type="button"
+              data-action="delete"
+              data-id="${item.id}">
+              Hapus
+            </button>
+
+            <button
+              type="button"
+              data-action="status"
+              data-id="${item.id}">
+              ${statusAktif ? "Nonaktifkan" : "Aktifkan"}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Gagal mengambil tagihan:", error);
+
+    tabelTagihan.innerHTML = `
+      <tr>
+        <td colspan="8">Gagal memuat data tagihan.</td>
+      </tr>
+    `;
+
+    alert("Gagal mengambil tagihan: " + error.message);
+  }
 }
 
+// =====================================
 // RESET FORM
-function resetForm() {
-    document.getElementById('formTagihan').reset();
-    document.getElementById('formTagihan').removeAttribute('data-edit-id');
+// =====================================
 
-    document.getElementById('tombolSimpan').textContent = 'Tambah Tagihan';
-    document.getElementById('tombolBatal').style.display = 'none';
+function resetForm() {
+  formTagihan.reset();
+  formTagihan.removeAttribute("data-edit-id");
+
+  tombolSimpan.textContent = "Tambah Tagihan";
+  tombolBatal.style.display = "none";
 }
 
-// TAMBAH DAN SIMPAN EDIT
-document.getElementById('formTagihan').addEventListener('submit', function(event) {
-    event.preventDefault();
+// =====================================
+// TAMBAH DAN EDIT TAGIHAN
+// =====================================
 
-    const nama = document.getElementById('namaTagihan').value.trim();
-    const kategoriId = document.getElementById('kategoriTagihan').value;
-    const nominal = Number(document.getElementById('nominalTagihan').value);
-    const jatuhTempo = document.getElementById('jatuhTempo').value;
-    const jenis = document.getElementById('jenisTagihan').value;
+formTagihan.addEventListener("submit", async function(event) {
+  event.preventDefault();
 
-    if (!nama || !kategoriId || nominal <= 0 || !jatuhTempo || !jenis) {
-        alert('Lengkapi semua data tagihan dengan benar!');
-        return;
-    }
+  const nama = inputNama.value.trim();
+  const kategoriId = selectKategori.value;
+  const nominal = Number(inputNominal.value);
+  const tanggal = inputJatuhTempo.value;
+  const jenisInput = selectJenis.value;
+  const editId = formTagihan.getAttribute("data-edit-id");
 
-    const kategori = ambilData('kategori');
+  if (!nama || !kategoriId || nominal <= 0 || !tanggal || !jenisInput) {
+    alert("Lengkapi semua data tagihan!");
+    return;
+  }
 
-    if (!kategori.some(item => item.id === kategoriId)) {
-        alert('Kategori tidak ditemukan. Silakan pilih kategori lain.');
-        return;
-    }
+  const kategoriValid = daftarDataKategori.some(
+    item => item.id === kategoriId
+  );
 
-    const tagihan = ambilData('tagihan');
-    const editId = this.getAttribute('data-edit-id');
+  if (!kategoriValid) {
+    alert("Kategori tidak ditemukan. Silakan pilih kategori lain.");
+    return;
+  }
+
+  // Menyesuaikan jenis form dengan database
+  const frequencyMap = {
+    sekali: "once",
+    bulanan: "monthly",
+    tahunan: "yearly"
+  };
+
+  const frequency = frequencyMap[jenisInput];
+
+  // Memecah tanggal menjadi hari, bulan, dan tahun
+  const [tahun, bulan, hari] = tanggal.split("-").map(Number);
+
+  const dataTagihan = {
+    name: nama,
+    category_id: kategoriId,
+    amount: nominal,
+    frequency: frequency,
+    due_day: hari,
+    due_month: frequency === "yearly" ? bulan : null,
+    start_date: tanggal
+  };
+
+  tombolSimpan.disabled = true;
+  tombolSimpan.textContent = "Menyimpan...";
+
+  try {
+    const user = await ambilUserLogin();
+
+    if (!user) return;
 
     if (editId) {
-        const index = tagihan.findIndex(item => item.id === editId);
+      const { error } = await db
+        .from("bills")
+        .update(dataTagihan)
+        .eq("id", editId)
+        .eq("user_id", user.id);
 
-        if (index === -1) {
-            alert('Data tagihan tidak ditemukan.');
-            resetForm();
-            return;
-        }
+      if (error) throw error;
 
-        tagihan[index] = {
-            ...tagihan[index],
-            nama,
-            kategoriId,
-            nominal,
-            jatuhTempo,
-            jenis
-        };
-
-        simpanData('tagihan', tagihan);
-        alert('Tagihan berhasil diperbarui!');
+      alert("Tagihan berhasil diperbarui!");
     } else {
-        tagihan.push({
-            id: Date.now().toString(),
-            nama,
-            kategoriId,
-            nominal,
-            jatuhTempo,
-            jenis,
-            status: 'aktif',
-            statusPembayaran: 'belum'
+      const { error } = await db
+        .from("bills")
+        .insert({
+          ...dataTagihan,
+          user_id: user.id,
+          is_active: true
         });
 
-        simpanData('tagihan', tagihan);
-        alert('Tagihan berhasil ditambahkan!');
+      if (error) throw error;
+
+      alert("Tagihan berhasil ditambahkan!");
     }
 
     resetForm();
-    tampilkanTagihan();
+    await tampilkanTagihan();
+
+  } catch (error) {
+    console.error("Gagal menyimpan tagihan:", error);
+    alert("Gagal menyimpan tagihan: " + error.message);
+
+  } finally {
+    tombolSimpan.disabled = false;
+    tombolSimpan.textContent = editId
+      ? "Simpan Perubahan"
+      : "Tambah Tagihan";
+  }
 });
 
+// =====================================
+// AKSI EDIT, HAPUS, STATUS
+// =====================================
+
+tabelTagihan.addEventListener("click", async function(event) {
+  const tombol = event.target.closest("button[data-action]");
+
+  if (!tombol) return;
+
+  const id = tombol.dataset.id;
+  const aksi = tombol.dataset.action;
+
+  if (aksi === "edit") {
+    editTagihan(id);
+  }
+
+  if (aksi === "delete") {
+    await hapusTagihan(id);
+  }
+
+  if (aksi === "status") {
+    await ubahStatusTagihan(id);
+  }
+});
+
+// =====================================
 // EDIT TAGIHAN
+// =====================================
+
 function editTagihan(id) {
-    const tagihan = ambilData('tagihan');
-    const item = tagihan.find(data => data.id === id);
+  const item = daftarDataTagihan.find(data => data.id === id);
 
-    if (!item) return;
+  if (!item) {
+    alert("Data tagihan tidak ditemukan.");
+    return;
+  }
 
-    document.getElementById('namaTagihan').value = item.nama;
-    document.getElementById('kategoriTagihan').value = item.kategoriId;
-    document.getElementById('nominalTagihan').value = item.nominal;
-    document.getElementById('jatuhTempo').value = item.jatuhTempo;
-    document.getElementById('jenisTagihan').value = item.jenis;
+  inputNama.value = item.name;
+  selectKategori.value = item.category_id || "";
+  inputNominal.value = item.amount;
+  inputJatuhTempo.value = item.start_date;
 
-    document.getElementById('formTagihan').setAttribute('data-edit-id', id);
-    document.getElementById('tombolSimpan').textContent = 'Simpan Perubahan';
-    document.getElementById('tombolBatal').style.display = 'inline-block';
+  const jenisMap = {
+    once: "sekali",
+    monthly: "bulanan",
+    yearly: "tahunan"
+  };
 
-    window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-    });
+  selectJenis.value = jenisMap[item.frequency] || "";
+
+  formTagihan.setAttribute("data-edit-id", id);
+
+  tombolSimpan.textContent = "Simpan Perubahan";
+  tombolBatal.style.display = "inline-block";
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
+// =====================================
 // HAPUS TAGIHAN
-function hapusTagihan(id) {
-    const konfirmasi = confirm(
-        'Yakin ingin menghapus tagihan ini?'
-    );
+// =====================================
 
-    if (!konfirmasi) return;
+async function hapusTagihan(id) {
+  const konfirmasi = confirm("Yakin ingin menghapus tagihan ini?");
 
-    const tagihan = ambilData('tagihan');
-    const dataBaru = tagihan.filter(item => item.id !== id);
+  if (!konfirmasi) return;
 
-    simpanData('tagihan', dataBaru);
-    tampilkanTagihan();
+  try {
+    const user = await ambilUserLogin();
 
-    alert('Tagihan berhasil dihapus!');
+    if (!user) return;
+
+    const { error } = await db
+      .from("bills")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+
+    if (error) throw error;
+
+    alert("Tagihan berhasil dihapus!");
+
+    await tampilkanTagihan();
+
+  } catch (error) {
+    console.error("Gagal menghapus tagihan:", error);
+    alert("Gagal menghapus tagihan: " + error.message);
+  }
 }
 
+// =====================================
 // AKTIF / NONAKTIF
-function ubahStatusTagihan(id) {
-    const tagihan = ambilData('tagihan');
-    const item = tagihan.find(data => data.id === id);
+// =====================================
+
+async function ubahStatusTagihan(id) {
+  try {
+    const user = await ambilUserLogin();
+
+    if (!user) return;
+
+    const item = daftarDataTagihan.find(data => data.id === id);
 
     if (!item) return;
 
-    item.status = item.status === 'nonaktif' ? 'aktif' : 'nonaktif';
+    const statusBaru = item.is_active === false;
 
-    simpanData('tagihan', tagihan);
-    tampilkanTagihan();
+    const { error } = await db
+      .from("bills")
+      .update({
+        is_active: statusBaru
+      })
+      .eq("id", id)
+      .eq("user_id", user.id);
+
+    if (error) throw error;
+
+    await tampilkanTagihan();
+
+  } catch (error) {
+    console.error("Gagal mengubah status:", error);
+    alert("Gagal mengubah status: " + error.message);
+  }
 }
 
+// =====================================
 // BATAL EDIT
-document.getElementById('tombolBatal').addEventListener('click', resetForm);
+// =====================================
 
+tombolBatal.addEventListener("click", resetForm);
+
+// =====================================
 // JALANKAN HALAMAN
-document.addEventListener('DOMContentLoaded', function() {
-    tampilkanPilihanKategori();
-    tampilkanTagihan();
-});
+// =====================================
+
+async function jalankanHalamanTagihan() {
+  if (!db) {
+    alert("Supabase belum terhubung. Periksa supabase.js.");
+    return;
+  }
+
+  await tampilkanPilihanKategori();
+  await tampilkanTagihan();
+}
+
+jalankanHalamanTagihan();
