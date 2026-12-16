@@ -1,49 +1,84 @@
 
-window.OneSignalDeferred = window.OneSignalDeferred || [];
+// =====================================
+// BAYARIN - ONESIGNAL INITIALIZATION
+// =====================================
 
-OneSignalDeferred.push(async function (OneSignal) {
-  await OneSignal.init({
-    appId: "4cc809ad-cd42-498f-99c9-db563cc8a7d3",
-    serviceWorkerPath: "/BayarIn/OneSignalSDKWorker.js",
-    serviceWorkerParam: {
-      scope: "/BayarIn/",
-    },
-  });
+// Mencegah file ini menjalankan init berulang
+if (!window.__bayarInOneSignalInitStarted) {
+  window.__bayarInOneSignalInitStarted = true;
 
-  const db = window.bayarInSupabase;
-  if (!db) return;
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
 
-  async function simpanSubscription() {
-    const {
-      data: { user },
-    } = await db.auth.getUser();
-
-    if (!user) return;
-
-    const subscriptionId = OneSignal.User.PushSubscription.id;
-    if (!subscriptionId) return;
-
-    const { error } = await db
-      .from("push_subscriptions")
-      .upsert(
-        {
-          user_id: user.id,
-          onesignal_subscription_id: subscriptionId,
+  OneSignalDeferred.push(async function (OneSignal) {
+    try {
+      await OneSignal.init({
+        appId: "4cc809ad-cd42-498f-99c9-db563cc8a7d3",
+        serviceWorkerPath: "/BayarIn/OneSignalSDKWorker.js",
+        serviceWorkerParam: {
+          scope: "/BayarIn/",
         },
-        { onConflict: "onesignal_subscription_id" }
-      );
+      });
 
-    if (error) {
-      console.error("Subscription gagal disimpan:", error);
-    } else {
-      console.log("Subscription berhasil disimpan.");
+      console.log("OneSignal berhasil diinisialisasi.");
+    } catch (error) {
+      if (
+        error.message &&
+        error.message.toLowerCase().includes("already initialized")
+      ) {
+        console.warn("OneSignal sudah aktif, init dilewati.");
+      } else {
+        console.error("OneSignal gagal diinisialisasi:", error);
+        return;
+      }
     }
-  }
 
-  await simpanSubscription();
+    // =====================================
+    // SIMPAN SUBSCRIPTION KE SUPABASE
+    // =====================================
 
-  OneSignal.User.PushSubscription.addEventListener(
-    "change",
-    simpanSubscription
-  );
-});
+    const db = window.bayarInSupabase;
+    if (!db) return;
+
+    async function simpanSubscription() {
+      try {
+        const {
+          data: { user },
+          error: userError,
+        } = await db.auth.getUser();
+
+        if (userError || !user) return;
+
+        const subscriptionId = OneSignal.User.PushSubscription.id;
+
+        if (!subscriptionId) return;
+
+        const { error } = await db
+          .from("push_subscriptions")
+          .upsert(
+            {
+              user_id: user.id,
+              onesignal_subscription_id: subscriptionId,
+            },
+            {
+              onConflict: "onesignal_subscription_id",
+            }
+          );
+
+        if (error) {
+          console.error("Subscription gagal disimpan:", error);
+        } else {
+          console.log("Subscription berhasil disimpan.");
+        }
+      } catch (error) {
+        console.error("Gagal menyimpan subscription:", error);
+      }
+    }
+
+    await simpanSubscription();
+
+    OneSignal.User.PushSubscription.addEventListener(
+      "change",
+      simpanSubscription
+    );
+  });
+}
