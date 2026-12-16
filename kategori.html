@@ -4,27 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Kategori - BayarIn</title>
+
     <link rel="stylesheet" href="style.css">
-
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-
-  OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "4cc809ad-cd42-498f-99c9-db563cc8a7d3",
-      serviceWorkerPath: "/BayarIn/OneSignalSDKWorker.js",
-      serviceWorkerParam: {
-        scope: "/BayarIn/"
-      }
-    });
-  });
-</script>
-
 </head>
+
 <body>
     <div class="app-container">
+
+        <!-- SIDEBAR -->
         <aside class="sidebar">
             <div class="sidebar-brand">
                 <h2>BayarIn.</h2>
@@ -48,7 +37,9 @@
             </div>
         </aside>
 
+        <!-- MAIN CONTENT -->
         <main class="main-content">
+
             <header class="topbar">
                 <div>
                     <h1>Kategori</h1>
@@ -56,6 +47,7 @@
                 </div>
             </header>
 
+            <!-- FORM TAMBAH KATEGORI -->
             <section class="content-card">
                 <h2>Tambah Kategori</h2>
 
@@ -67,11 +59,17 @@
                         required
                     >
 
-                    <button type="submit">Tambah Kategori</button>
+                    <button type="submit">
+                        Tambah Kategori
+                    </button>
                 </form>
             </section>
 
-            <section class="content-card" style="margin-top: 25px;">
+            <!-- DAFTAR KATEGORI -->
+            <section
+                class="content-card"
+                style="margin-top: 25px;"
+            >
                 <h2>Daftar Kategori</h2>
 
                 <div class="table-wrapper">
@@ -83,9 +81,12 @@
                                 <th>Aksi</th>
                             </tr>
                         </thead>
+
                         <tbody id="daftarKategori">
                             <tr>
-                                <td colspan="3">Belum ada kategori.</td>
+                                <td colspan="3">
+                                    Belum ada kategori.
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -95,13 +96,27 @@
             <footer class="footer">
                 © 2026 BayarIn. Sistem Pengelolaan Tagihan.
             </footer>
+
         </main>
     </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="./supabase.js"></script>
-<script src="./auth.js"></script>
 
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script src="./onesignal.js" defer></script>
+    <!-- SUPABASE -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="./supabase.js"></script>
+
+    <!-- AUTHENTICATION -->
+    <script src="./auth.js"></script>
+
+    <!-- JAVASCRIPT KATEGORI -->
+    <script src="./kategori.js"></script>
+
+    <!-- ONESIGNAL: INISIALISASI HANYA DI onesignal.js -->
+    <script
+        src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+        defer
+    ></script>
+
+    <script src="./onesignal.js" defer></script>
+
 </body>
 </html>
