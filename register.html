@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="id">
   <head>
@@ -117,21 +118,6 @@
         }
       }
     </style>
-
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-    <script>
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-
-      OneSignalDeferred.push(async function (OneSignal) {
-        await OneSignal.init({
-          appId: "4cc809ad-cd42-498f-99c9-db563cc8a7d3",
-          serviceWorkerPath: "/BayarIn/OneSignalSDKWorker.js",
-          serviceWorkerParam: {
-            scope: "/BayarIn/",
-          },
-        });
-      });
-    </script>
   </head>
 
   <body>
@@ -149,25 +135,53 @@
       <form id="formRegister">
         <div class="form-group">
           <label for="namaRegister">Nama Lengkap</label>
-          <input type="text" id="namaRegister" placeholder="Masukkan nama lengkap" autocomplete="name" required />
+          <input
+            type="text"
+            id="namaRegister"
+            placeholder="Masukkan nama lengkap"
+            autocomplete="name"
+            required
+          />
         </div>
 
         <div class="form-group">
           <label for="emailRegister">Email</label>
-          <input type="email" id="emailRegister" placeholder="Masukkan email" autocomplete="email" required />
+          <input
+            type="email"
+            id="emailRegister"
+            placeholder="Masukkan email"
+            autocomplete="email"
+            required
+          />
         </div>
 
         <div class="form-group">
           <label for="passwordRegister">Password</label>
-          <input type="password" id="passwordRegister" placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password" required />
+          <input
+            type="password"
+            id="passwordRegister"
+            placeholder="Minimal 6 karakter"
+            minlength="6"
+            autocomplete="new-password"
+            required
+          />
         </div>
 
         <div class="form-group">
           <label for="konfirmasiPassword">Konfirmasi Password</label>
-          <input type="password" id="konfirmasiPassword" placeholder="Ulangi password" minlength="6" autocomplete="new-password" required />
+          <input
+            type="password"
+            id="konfirmasiPassword"
+            placeholder="Ulangi password"
+            minlength="6"
+            autocomplete="new-password"
+            required
+          />
         </div>
 
-        <button type="submit" class="register-button">Daftar Sekarang</button>
+        <button type="submit" class="register-button">
+          Daftar Sekarang
+        </button>
       </form>
 
       <div class="login-link">
@@ -175,14 +189,21 @@
         <a href="./login.html">Masuk di sini</a>
       </div>
 
-      <div class="register-footer">© 2026 BayarIn. All rights reserved.</div>
+      <div class="register-footer">
+        © 2026 BayarIn. All rights reserved.
+      </div>
     </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="./supabase.js"></script>
-<script src="./auth.js"></script>
+    <!-- SUPABASE -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="./supabase.js"></script>
+    <script src="./auth.js"></script>
 
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script src="./onesignal.js" defer></script>
+    <!-- ONESIGNAL: INIT HANYA MELALUI onesignal.js -->
+    <script
+      src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+      defer
+    ></script>
+    <script src="./onesignal.js" defer></script>
   </body>
 </html>
